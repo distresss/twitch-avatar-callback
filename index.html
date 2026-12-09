@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,14 +9,44 @@
 <body>
   <main>
     <h2>Twitch Avatar Callback</h2>
-    <p id="status">Waiting for authentication...</p>
+    <p id="status">Checking authorization response...</p>
   </main>
 
   <script>
-    const status = document.getElementById("status");
+    (() => {
+      const status = document.getElementById("status");
+      const allowedOrigin = "https://streamlabs.com";
 
-    status.textContent =
-      "Callback page is online. Authentication setup is next.";
+      if (!window.opener) {
+        status.textContent =
+          "No connected Streamlabs window was found.";
+        return;
+      }
+
+      const params = new URLSearchParams(location.search);
+      const code = params.get("code");
+      const state = params.get("state");
+      const error = params.get("error");
+
+      if ((!code && !error) || !state) {
+        status.textContent =
+          "No valid Twitch authorization response found.";
+        return;
+      }
+
+      window.opener.postMessage(
+        {
+          type: "TWITCH_OAUTH_CALLBACK",
+          code,
+          state,
+          error
+        },
+        allowedOrigin
+      );
+
+      status.textContent =
+        "Authorization response sent. You can close this window.";
+    })();
   </script>
 </body>
 </html>
